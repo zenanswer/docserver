@@ -2,11 +2,11 @@ use std::path::{Path as FsPath, PathBuf};
 
 use axum::{
     extract::{Path, State},
-    http::{header, StatusCode},
+    http::{header, HeaderValue, StatusCode},
     response::{IntoResponse, Redirect, Response},
 };
 
-use crate::{browse, markdown, ui, App};
+use crate::{browse, markdown, office, ui, App};
 
 pub enum Lookup {
     Found(PathBuf),
@@ -49,6 +49,46 @@ pub async fn raw_handler(State(app): State<App>, Path(rel): Path<String>) -> Res
     }
 }
 
+/// `/__download/<path>`：以附件形式下载原文件。
+pub async fn download_handler(State(app): State<App>, Path(rel): Path<String>) -> Response {
+    match resolve(app.root.as_ref(), &rel) {
+        Lookup::Found(path) if path.is_file() => {
+            let bytes = match tokio::fs::read(&path).await {
+                Ok(b) => b,
+                Err(_) => return not_found(),
+            };
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().to_string())
+                .unwrap_or_else(|| "download".to_string());
+            let disposition = content_disposition(&name);
+            let mut resp = raw_bytes(&path, bytes);
+            if let Ok(v) = HeaderValue::from_str(&disposition) {
+                resp.headers_mut().insert(header::CONTENT_DISPOSITION, v);
+            }
+            resp
+        }
+        Lookup::Denied => forbidden(),
+        _ => not_found(),
+    }
+}
+
+fn content_disposition(name: &str) -> String {
+    // ASCII 兜底名：非 ASCII 和引号/反斜杠替换成下划线
+    let fallback: String = name
+        .chars()
+        .map(|c| {
+            if c.is_ascii() && !c.is_ascii_control() && c != '"' && c != '\\' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let encoded = ui::enc_query(name);
+    format!("attachment; filename=\"{fallback}\"; filename*=UTF-8''{encoded}")
+}
+
 async fn dispatch(app: App, rel: String) -> Response {
     let root = app.root.as_ref();
     match resolve(root, &rel) {
@@ -63,6 +103,10 @@ async fn dispatch(app: App, rel: String) -> Response {
                 browse::render(&app, &path, &rel).await
             } else if ui::is_markdown(&path) {
                 markdown::render_page(&app, &path, &rel).await
+            } else if let Some(kind) = ui::office_kind(&path) {
+                office::render_page(&app, &path, &rel, kind).await
+            } else if ui::is_html(&path) {
+                html_file(&path, &rel).await
             } else {
                 raw_file(&path).await
             }
@@ -75,7 +119,37 @@ pub async fn raw_file(path: &FsPath) -> Response {
         Ok(b) => b,
         Err(_) => return not_found(),
     };
+    raw_bytes(path, bytes)
+}
 
+/// 原样返回 HTML，并在页面右上角注入一个下载按钮。
+async fn html_file(path: &FsPath, rel: &str) -> Response {
+    let bytes = match tokio::fs::read(path).await {
+        Ok(b) => b,
+        Err(_) => return not_found(),
+    };
+    let html = String::from_utf8_lossy(&bytes).to_string();
+    let btn = format!(
+        r##"<a class="docserver-dl" href="/__download/{}" title="下载原文件">↓ 下载</a><style>.docserver-dl{{position:fixed;top:12px;right:12px;z-index:2147483647;display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:8px;background:#ffffff;color:#1f2328;border:1px solid #d0d7de;box-shadow:0 2px 8px rgba(0,0,0,.12);font:500 13px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans CJK SC",sans-serif;text-decoration:none;opacity:.85}}.docserver-dl:hover{{opacity:1;text-decoration:none}}</style>"##,
+        ui::enc_path(rel)
+    );
+    let lower = html.to_ascii_lowercase();
+    let injected = match lower.rfind("</body>") {
+        Some(pos) => format!("{}{}{}", &html[..pos], btn, &html[pos..]),
+        None => format!("{html}{btn}"),
+    };
+    let mime = "text/html; charset=utf-8";
+    (
+        [
+            (header::CONTENT_TYPE, mime.to_string()),
+            (header::CACHE_CONTROL, "no-cache".to_string()),
+        ],
+        injected,
+    )
+        .into_response()
+}
+
+fn raw_bytes(path: &FsPath, bytes: Vec<u8>) -> Response {
     let mime = mime_guess::from_path(path).first_or_octet_stream().to_string();
     let content_type = if mime.starts_with("text/")
         || mime.contains("javascript")

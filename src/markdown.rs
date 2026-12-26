@@ -99,7 +99,13 @@ pub async fn render_page(_app: &App, path: &FsPath, rel: &str) -> Response {
         toc = toc_html,
     );
 
-    Html(ui::page(&title, &body, "")).into_response()
+    Html(ui::page_with_actions(
+        &title,
+        &body,
+        "",
+        &ui::download_button(rel),
+    ))
+    .into_response()
 }
 
 pub fn render_markdown(md: &str, dir: &str) -> (String, Vec<(u8, String, String)>) {

@@ -14,6 +14,8 @@ const ICON_MD: &str = r#"<svg class="ico ico-md" viewBox="0 0 16 16" aria-hidden
 
 const ICON_HTML: &str = r#"<svg class="ico ico-html" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.75 0A1.75 1.75 0 0 0 3 1.75v12.5C3 15.216 3.784 16 4.75 16h6.5A1.75 1.75 0 0 0 13 14.25V1.75A1.75 1.75 0 0 0 11.25 0Zm1.1 5.3 1.05.95L5.6 8l1.3 1.75-1.05.95L3.9 8Zm4.3 0L12.1 8l-1.95 2.7-1.05-.95L10.4 8 9.1 6.25Z"/></svg>"#;
 
+const ICON_DOWNLOAD: &str = r#"<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.75a.75.75 0 0 1 1.5 0v7.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22ZM2.75 13.25a.75.75 0 0 1 .75-.75h9a.75.75 0 0 1 0 1.5h-9a.75.75 0 0 1-.75-.75Z"/></svg>"#;
+
 struct Entry {
     name: String,
     is_dir: bool,
@@ -86,14 +88,25 @@ pub async fn render(app: &App, dir: &FsPath, rel: &str) -> Response {
         } else {
             ui::human_size(entry.size)
         };
+        let dl = if entry.is_dir {
+            String::new()
+        } else {
+            format!(
+                r#"<a class="row-dl" href="/__download/{enc}" title="下载 {name}" aria-label="下载 {name}">{icon}</a>"#,
+                enc = ui::enc_path(&child_rel),
+                name = ui::esc(&entry.name),
+                icon = ICON_DOWNLOAD,
+            )
+        };
         rows.push_str(&format!(
-            r#"<tr data-name="{key}"><td class="c-name"><a href="{href}"><span class="ico">{icon}</span>{name}</a></td><td class="c-size">{size}</td><td class="c-time">{mtime}</td></tr>"#,
+            r#"<tr data-name="{key}"><td class="c-name"><a href="{href}"><span class="ico">{icon}</span>{name}</a></td><td class="c-size">{size}</td><td class="c-time">{mtime}</td><td class="c-actions">{dl}</td></tr>"#,
             key = ui::esc(&entry.name.to_lowercase()),
             href = href,
             icon = icon,
             name = ui::esc(&name),
             size = size,
             mtime = ui::esc(&entry.mtime),
+            dl = dl,
         ));
     }
 
@@ -132,7 +145,7 @@ pub async fn render(app: &App, dir: &FsPath, rel: &str) -> Response {
             format!("/{}/", ui::enc_path(&segments[..segments.len() - 1].join("/")))
         };
         format!(
-            r#"<tr class="row-parent"><td class="c-name"><a href="{parent}"><span class="ico ico-up">↩</span>..</a></td><td class="c-size"></td><td class="c-time"></td></tr>"#
+            r#"<tr class="row-parent"><td class="c-name"><a href="{parent}"><span class="ico ico-up">↩</span>..</a></td><td class="c-size"></td><td class="c-time"></td><td class="c-actions"></td></tr>"#
         )
     };
 
@@ -149,28 +162,60 @@ pub async fn render(app: &App, dir: &FsPath, rel: &str) -> Response {
         String::new()
     };
 
+    let upload_btn = if app.upload {
+        r#"<button id="upload-btn" class="btn upload-btn" type="button">上传</button>"#.to_string()
+    } else {
+        String::new()
+    };
+    let upload_ui = if app.upload {
+        format!(
+            r#"<input id="upload-input" type="file" multiple hidden>
+<div id="drop-overlay" class="drop-overlay" hidden><div class="drop-box">松开鼠标，上传到当前目录</div></div>
+<div id="upload-queue" class="upload-queue" hidden></div>
+<div id="conflict-modal" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conflict-title">
+    <h2 id="conflict-title">已存在同名文件</h2>
+    <ul id="conflict-list" class="conflict-list"></ul>
+    <p class="muted">覆盖会替换原文件，跳过则只上传其余文件。</p>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-conflict="cancel">取消</button>
+      <button type="button" class="btn" data-conflict="skip">跳过冲突</button>
+      <button type="button" class="btn btn-primary" data-conflict="overwrite">覆盖</button>
+    </div>
+  </div>
+</div>"#
+        )
+    } else {
+        String::new()
+    };
+
     let body = format!(
-        r#"<main class="wrap">
+        r#"<main class="wrap" data-upload-dir="{dir}">
 <nav class="crumbs">{crumbs}</nav>
 <div class="list-head">
   <h1>{title}</h1>
   <input id="filter" class="filter" type="search" placeholder="过滤文件名…" autocomplete="off">
   <span class="count">{count} 项</span>
+  {upload_btn}
 </div>
 {index_hint}
 <table class="listing">
-<thead><tr><th class="c-name">名称</th><th class="c-size">大小</th><th class="c-time">修改时间</th></tr></thead>
+<thead><tr><th class="c-name">名称</th><th class="c-size">大小</th><th class="c-time">修改时间</th><th class="c-actions"></th></tr></thead>
 <tbody>
 {parent}{rows}
 </tbody>
 </table>
+{upload_ui}
 </main>"#,
+        dir = ui::esc(rel.trim_end_matches('/')),
         crumbs = crumbs,
         title = ui::esc(&title),
         count = entries.len(),
+        upload_btn = upload_btn,
         index_hint = index_hint,
         parent = parent_row,
         rows = rows,
+        upload_ui = upload_ui,
     );
 
     Html(ui::page(&title, &body, "")).into_response()

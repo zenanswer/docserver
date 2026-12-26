@@ -48,7 +48,24 @@ pub fn enc_path(path: &str) -> String {
         .join("/")
 }
 
+/// 编码单个 query 参数值。
+pub fn enc_query(value: &str) -> String {
+    utf8_percent_encode(value, PATH_SEGMENT).to_string()
+}
+
+/// 预览页右上角的下载按钮。
+pub fn download_button(rel: &str) -> String {
+    format!(
+        r#"<a class="btn btn-download" href="/__download/{}" title="下载原文件"><svg class="ico dl-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M7.25 1.75a.75.75 0 0 1 1.5 0v7.19l2.22-2.22a.75.75 0 1 1 1.06 1.06l-3.5 3.5a.75.75 0 0 1-1.06 0l-3.5-3.5a.75.75 0 0 1 1.06-1.06l2.22 2.22ZM2.75 13.25a.75.75 0 0 1 .75-.75h9a.75.75 0 0 1 0 1.5h-9a.75.75 0 0 1-.75-.75Z"/></svg>下载</a>"#,
+        enc_path(rel)
+    )
+}
+
 pub fn page(title: &str, body: &str, extra_head: &str) -> String {
+    page_with_actions(title, body, extra_head, "")
+}
+
+pub fn page_with_actions(title: &str, body: &str, extra_head: &str, actions: &str) -> String {
     format!(
         r#"<!doctype html>
 <html lang="zh-CN">
@@ -68,7 +85,10 @@ pub fn page(title: &str, body: &str, extra_head: &str) -> String {
 <body>
 <header class="topbar">
   <a class="brand" href="/">docserver</a>
-  <button id="theme-toggle" class="icon-btn" title="切换深浅色" aria-label="切换深浅色">◐</button>
+  <div class="topbar-actions">
+    {actions}
+    <button id="theme-toggle" class="icon-btn" title="切换深浅色" aria-label="切换深浅色">◐</button>
+  </div>
 </header>
 {body}
 <script src="/__asset/app.js"></script>
@@ -77,6 +97,7 @@ pub fn page(title: &str, body: &str, extra_head: &str) -> String {
         title = esc(title),
         body = body,
         extra_head = extra_head,
+        actions = actions,
     )
 }
 
@@ -170,6 +191,20 @@ pub fn is_html(path: &Path) -> bool {
         path.extension().and_then(|e| e.to_str()),
         Some("html" | "htm")
     )
+}
+
+/// 可渲染预览的 Office 格式：docx / xlsx / pptx。
+pub fn office_kind(path: &Path) -> Option<&'static str> {
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_ascii_lowercase())
+    {
+        Some(ref e) if e == "docx" => Some("docx"),
+        Some(ref e) if e == "xlsx" => Some("xlsx"),
+        Some(ref e) if e == "pptx" => Some("pptx"),
+        _ => None,
+    }
 }
 
 /// 绝对 URL（协议、mailto、data）或站内绝对路径不需要改写。

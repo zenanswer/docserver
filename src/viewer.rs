@@ -90,5 +90,11 @@ pub async fn handler(State(app): State<App>, Path(rel): Path<String>) -> Respons
         src = ui::enc_path(&rel),
     );
 
-    Html(ui::page(&name, &body, "")).into_response()
+    Html(ui::page_with_actions(
+        &name,
+        &body,
+        "",
+        &ui::download_button(&rel),
+    ))
+    .into_response()
 }

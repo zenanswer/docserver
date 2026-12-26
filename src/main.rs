@@ -1,9 +1,14 @@
 mod assets;
 mod browse;
+mod docx;
 mod markdown;
+mod office;
+mod ooxml;
 mod serve;
 mod ui;
+mod upload;
 mod viewer;
+mod xlsx;
 
 use std::{
     net::SocketAddr,
@@ -12,7 +17,11 @@ use std::{
 };
 
 use anyhow::{bail, Context, Result};
-use axum::{routing::get, Router};
+use axum::{
+    extract::DefaultBodyLimit,
+    routing::{get, post},
+    Router,
+};
 use clap::Parser;
 
 /// 全局状态，所有 handler 共享。
@@ -22,6 +31,8 @@ pub struct App {
     pub root: Arc<PathBuf>,
     /// 是否显示以 `.` 开头的文件
     pub show_hidden: bool,
+    /// 是否允许上传（默认开启，`--no-upload` 可关闭）
+    pub upload: bool,
 }
 
 #[derive(Parser, Debug)]
@@ -52,6 +63,10 @@ struct Args {
     #[arg(long = "no-hide")]
     show_hidden: bool,
 
+    /// 关闭上传功能
+    #[arg(long = "no-upload")]
+    no_upload: bool,
+
     /// 打印帮助
     #[arg(long = "help", action = clap::ArgAction::Help)]
     help: Option<bool>,
@@ -70,6 +85,7 @@ fn main() -> Result<()> {
     let app = App {
         root: Arc::new(root.clone()),
         show_hidden: args.show_hidden,
+        upload: !args.no_upload,
     };
 
     let addr: SocketAddr = format!("{}:{}", args.host, args.port)
@@ -89,7 +105,14 @@ fn main() -> Result<()> {
         let router = Router::new()
             .route("/__asset/{*name}", get(assets::handler))
             .route("/__raw/{*path}", get(serve::raw_handler))
+            .route("/__download/{*path}", get(serve::download_handler))
             .route("/__view/{*path}", get(viewer::handler))
+            .route("/__officemedia", get(office::media_handler))
+            .route(
+                "/__upload",
+                post(upload::upload_handler).layer(DefaultBodyLimit::max(upload::MAX_UPLOAD)),
+            )
+            .route("/__upload/check", get(upload::check_handler))
             .route("/", get(serve::root_handler))
             .route("/{*path}", get(serve::handler))
             .with_state(app);

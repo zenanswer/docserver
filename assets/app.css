@@ -625,3 +625,495 @@ a:hover {
   -webkit-user-drag: none;
   image-rendering: auto;
 }
+/* ---------- 顶栏操作 / 下载 ---------- */
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-download {
+  gap: 5px;
+  font-size: 0.84rem;
+}
+
+.btn-download .dl-ico {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+
+.c-actions {
+  width: 42px;
+  text-align: right;
+  padding-left: 0;
+  padding-right: 10px;
+}
+
+.row-dl {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  color: var(--muted);
+  opacity: 0.7;
+  transition: opacity 0.12s, color 0.12s, background 0.12s;
+}
+
+.row-dl .ico {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+
+table.listing tbody tr:hover .row-dl,
+.row-dl:focus-visible {
+  opacity: 1;
+}
+
+.row-dl:hover {
+  color: var(--accent);
+  background: var(--code-bg);
+  text-decoration: none;
+}
+
+/* ---------- 上传 ---------- */
+
+.upload-btn {
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  border-color: var(--accent);
+  filter: brightness(1.06);
+}
+
+.drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(31, 111, 235, 0.12);
+  pointer-events: none;
+}
+
+.drop-box {
+  padding: 22px 34px;
+  border-radius: 14px;
+  border: 2px dashed var(--accent);
+  background: var(--panel);
+  color: var(--fg);
+  font-size: 1.05rem;
+  font-weight: 600;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.16);
+}
+
+.drop-overlay[hidden],
+.upload-queue[hidden],
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.upload-queue {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  width: min(380px, calc(100vw - 36px));
+  max-height: 50vh;
+  overflow: auto;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  font-size: 0.85rem;
+}
+
+.up-item + .up-item {
+  margin-top: 10px;
+}
+
+.up-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.up-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.up-status {
+  flex: none;
+  color: var(--muted);
+}
+
+.up-item.done .up-status {
+  color: var(--ico-img);
+}
+
+.up-item.error .up-status {
+  color: #d1242f;
+}
+
+.up-bar {
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 99px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.up-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: width 0.12s linear;
+}
+
+.up-item.done .up-fill {
+  background: var(--ico-img);
+}
+
+.up-item.error .up-fill {
+  background: #d1242f;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.42);
+}
+
+.modal {
+  width: min(460px, 100%);
+  padding: 20px 22px;
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+}
+
+.modal h2 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.conflict-list {
+  margin: 0 0 10px;
+  padding-left: 1.3em;
+  max-height: 160px;
+  overflow: auto;
+  font-size: 0.9rem;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* ---------- Office 预览通用 ---------- */
+
+.office-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 26px 120px;
+}
+
+.office-head h1 {
+  margin: 4px 0 16px;
+  font-size: 1.3rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.office-error {
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.office-error h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
+/* ---------- DOCX ---------- */
+
+.docx-body {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 40px 48px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.98rem;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.docx-body p {
+  margin: 0 0 0.75em;
+}
+
+.docx-h,
+.docx-title {
+  margin: 1.1em 0 0.5em;
+  line-height: 1.35;
+}
+
+.docx-body h1.docx-title {
+  font-size: 1.8rem;
+}
+
+.docx-body h1.docx-h {
+  font-size: 1.55rem;
+}
+
+.docx-body h2.docx-h {
+  font-size: 1.35rem;
+}
+
+.docx-body h3.docx-h {
+  font-size: 1.18rem;
+}
+
+.docx-body h4.docx-h {
+  font-size: 1.04rem;
+}
+
+.docx-body h5.docx-h {
+  font-size: 0.96rem;
+}
+
+.docx-body h6.docx-h {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.docx-li {
+  display: flex;
+  gap: 0.45em;
+  margin: 0.2em 0;
+}
+
+.docx-li-mark {
+  flex: none;
+  min-width: 1.1em;
+}
+
+.docx-empty-p {
+  min-height: 0.5em;
+}
+
+.docx-table-wrap {
+  margin: 1em 0;
+  overflow-x: auto;
+}
+
+.docx-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.92em;
+}
+
+.docx-table td {
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  vertical-align: top;
+}
+
+.docx-table td p {
+  margin: 0 0 0.35em;
+}
+
+.docx-table td p:last-child {
+  margin-bottom: 0;
+}
+
+.docx-img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.docx-empty {
+  padding: 30px;
+  text-align: center;
+}
+
+/* ---------- XLSX ---------- */
+
+.xl-app {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.xl-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 10px 0;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.xl-tab {
+  padding: 5px 14px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.xl-tab:hover {
+  color: var(--fg);
+}
+
+.xl-tab.active {
+  margin-bottom: -1px;
+  background: var(--panel);
+  color: var(--fg);
+  border-color: var(--border);
+  font-weight: 600;
+}
+
+.xl-panel {
+  display: none;
+}
+
+.xl-panel.active {
+  display: block;
+}
+
+.xl-scroll {
+  overflow: auto;
+  max-height: calc(100vh - 220px);
+}
+
+.xl-table {
+  border-collapse: collapse;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.xl-table td {
+  border: 1px solid var(--border);
+  padding: 4px 9px;
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.xl-table td.xl-formula {
+  background: var(--row);
+}
+
+.xl-empty,
+.xl-note {
+  padding: 10px 14px;
+  font-size: 0.82rem;
+}
+
+/* ---------- PPTX（浏览器端 PPTXjs 渲染容器） ---------- */
+
+.pptx-shell {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 205px);
+  min-height: 480px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.pptx-viewer {
+  width: 100%;
+  height: 100%;
+}
+
+.pptx-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--panel);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+
+.pptx-loading[hidden],
+.pptx-error[hidden] {
+  display: none;
+}
+
+.pptx-error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--panel);
+}
+
+@media (max-width: 720px) {
+  .office-page {
+    padding: 0 14px 100px;
+  }
+
+  .docx-body {
+    padding: 22px 18px;
+  }
+
+  .docx-table-wrap,
+  .xl-scroll {
+    margin-left: -4px;
+    margin-right: -4px;
+  }
+
+  .pptx-shell {
+    height: calc(100vh - 230px);
+    min-height: 320px;
+  }
+}
